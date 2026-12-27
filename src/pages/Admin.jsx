@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, day, rupees, url, useApi, whatsapp } from '../api.js';
 import CopyLink from '../components/CopyLink.jsx';
@@ -34,12 +34,33 @@ const TYPES = {
     fields: [['title', 'Headline'], ['body', 'Text'], ['button_text', 'Link text'], ['link', 'Link (https://, / or #)'], ['starts_on', 'Start date (optional)', 'date'], ['ends_on', 'Last date (optional)', 'date'], SORT, ACTIVE],
     empty: 'No offers yet.',
   },
+  users: {
+    tab: 'Team', one: 'login', name: (x) => x.name, layout: 'cards small', ownerOnly: true,
+    help: 'Everyone who can open this admin. Staff can do everything except change studio details and logins.',
+    fields: [['name', 'Name'], ['phone', 'Mobile number', 'tel'], ['email', 'Email', 'email'], ['username', 'Username (optional)'], ['role', 'Access', 'select', 'staff', { staff: 'Staff', owner: 'Owner' }], ['password', 'Password', 'password'], ['active', 'Can log in', 'check', true]],
+  },
 };
 const REQUIRED = ['title', 'name', 'client_name', 'category', 'studio_name'];
 
+function Password({ label, ...input }) {
+  const id = useId();
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <div className="password">
+        <input id={id} type={shown ? 'text' : 'password'} autoCapitalize="none" spellCheck={false} {...input} />
+        <button type="button" aria-label={shown ? 'Hide password' : 'Show password'} onClick={() => setShown(!shown)}>{shown ? 'Hide' : 'Show'}</button>
+      </div>
+    </div>
+  );
+}
+
 function Fields({ fields, item }) {
-  return fields.map(([name, label, kind, initial]) => {
+  return fields.map(([name, label, kind, initial, options]) => {
     const value = item?.[name] ?? initial ?? '';
+    if (kind === 'password') return <Password key={name} name={name} label={item ? 'New password (empty keeps the old one)' : 'Password (8 or more characters)'} minLength={8} autoComplete="new-password" required={!item} />;
+    if (kind === 'select') return <label key={name}>{label}<select name={name} defaultValue={value}>{Object.entries(options).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>;
     if (kind === 'check') return <label key={name} className="check"><input type="checkbox" name={name} defaultChecked={Boolean(value)} />{label}</label>;
     if (kind === 'area') return <label key={name} className="wide">{label}<textarea name={name} rows={4} defaultValue={value} /></label>;
     return <label key={name}>{label}<input name={name} type={kind || 'text'} min={kind === 'number' ? 0 : undefined} defaultValue={kind === 'number' ? value || 0 : value} required={REQUIRED.includes(name)} /></label>;
@@ -146,11 +167,12 @@ function adStatus(ad) {
 function status(type, item) {
   if (type === 'galleries') return item.paid ? ['Paid', 'good'] : [`${rupees(item.amount_due)} pending`, 'wait'];
   if (type === 'ads') return adStatus(item);
+  if (type === 'users') return item.active ? ['Can log in', 'good'] : ['Turned off', ''];
   if (type === 'shoots' && !item.photos.length) return ['Needs a photo', 'wait'];
   return item.active ? ['On website', 'good'] : ['Hidden', ''];
 }
 
-function Card({ type, item, onChange, onEdit, onDelete }) {
+function Card({ type, item, own, onChange, onEdit, onDelete }) {
   const t = TYPES[type];
   const [label, tone] = status(type, item);
   return (
@@ -162,19 +184,20 @@ function Card({ type, item, onChange, onEdit, onDelete }) {
         {type === 'shoots' && <p className="soft">{[item.category, item.location].filter(Boolean).join(', ')}</p>}
         {type === 'packages' && <><p className="price">{rupees(item.price)} <span>{item.unit}</span></p><p>{item.summary}</p>{item.featured && <p className="soft">Highlighted</p>}</>}
         {type === 'ads' && <><p>{item.body}</p>{item.ends_on && <p className="soft">Last date {day(item.ends_on)}</p>}</>}
-        <div className="actions end">
+        {type === 'users' && <><p>{[item.phone, item.email, item.username].filter(Boolean).join(', ')}</p><p className="soft">{item.role === 'owner' ? 'Owner' : 'Staff'}, {item.last_login_at ? `last login ${day(item.last_login_at)}` : 'has not logged in yet'}</p></>}
+        {own ? <p className="soft">This is you. Change it under My login.</p> : <div className="actions end">
           <button type="button" className="text-button" onClick={onEdit}>Edit</button>
           {type === 'packages' && <CopyLink path={`/?package=${item.slug}#enquiry`} label="Copy package link" />}
           {type === 'shoots' && item.active && item.photos.length > 0 && <Link to={`/shoots/${item.slug}`} target="_blank">Open</Link>}
           <button type="button" className="text-button danger" onClick={onDelete}>Delete</button>
-        </div>
+        </div>}
         {t.photos && <Photos type={type} item={item} onChange={onChange} />}
       </div>
     </article>
   );
 }
 
-function Collection({ type, refresh }) {
+function Collection({ type, me, refresh }) {
   const t = TYPES[type];
   const { data, error, reload } = useApi(`/admin/${type}`);
   const [items, setItems] = useState(null);
@@ -199,7 +222,7 @@ function Collection({ type, refresh }) {
       )}
       {!items.length && <p className="empty">{t.empty}</p>}
       <div className={t.layout}>
-        {items.map((item) => <Card key={item.id} type={type} item={item} onChange={replace} onEdit={() => setEditing(item)} onDelete={() => remove(item)} />)}
+        {items.map((item) => <Card key={item.id} type={type} item={item} own={type === 'users' && item.id === me.id} onChange={replace} onEdit={() => setEditing(item)} onDelete={() => remove(item)} />)}
       </div>
     </>
   );
@@ -258,7 +281,7 @@ function Enquiries({ refresh }) {
   );
 }
 
-function Today({ enquiries, galleries, settings, open }) {
+function Today({ me, enquiries, galleries, settings, open }) {
   const fresh = enquiries.filter((x) => x.status === 'new');
   const booked = enquiries.filter((x) => x.status === 'booked' && x.event_date && x.event_date >= today()).sort((a, b) => a.event_date.localeCompare(b.event_date));
   const real = galleries.filter((g) => !g.is_demo);
@@ -276,7 +299,8 @@ function Today({ enquiries, galleries, settings, open }) {
           {unpaid.length ? <>, and <button type="button" onClick={() => open('galleries')}>{rupees(owed)}</button> still to come from {plural(unpaid.length, 'client')}.</> : ', and no client payments pending.'}
         </p>
       </section>
-      {missing.length > 0 && <p className="callout">Add your {missing.join(', ').replace(/, ([^,]*)$/, ' and $1')} so clients can reach and pay you. <button type="button" className="text-button" onClick={() => open('settings')}>Open studio details</button></p>}
+      {me.temporary_password && <p className="callout">You are using a temporary password. <button type="button" className="text-button" onClick={() => open('me')}>Choose your own password</button></p>}
+      {me.role === 'owner' && missing.length > 0 && <p className="callout">Add your {missing.join(', ').replace(/, ([^,]*)$/, ' and $1')} so clients can reach and pay you. <button type="button" className="text-button" onClick={() => open('settings')}>Open studio details</button></p>}
       <div className="today-lists">
         <section><h2>Payments to check</h2>
           {toCheck.length ? <ul>{toCheck.map((g) => <li key={g.id}><strong>{g.client_name}</strong><span>{rupees(g.amount_due)}, UPI reference {g.payment_ref}</span></li>)}</ul> : <p className="soft">When a client sends a UPI reference, it shows here.</p>}
@@ -312,6 +336,34 @@ function Settings({ settings, refresh }) {
   );
 }
 
+const MY_LOGIN = [['name', 'Name'], ['phone', 'Mobile number', 'tel'], ['email', 'Email', 'email'], ['username', 'Username']];
+function MyLogin({ me, refresh }) {
+  const [errors, setErrors] = useState({});
+  const notify = useContext(Notify);
+  const submit = (part, send, message) => async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    try { await send(form); setErrors({}); notify(message); refresh(); } catch (err) { setErrors({ [part]: err.message }); }
+  };
+  return (
+    <>
+      <div className="admin-head"><div><h1>My login</h1><p>You can log in with your mobile number, email or username. Fill in the ones you want to use.</p></div></div>
+      <form className="form panel" onSubmit={submit('details', (form) => api('/admin/me', { method: 'PATCH', body: readForm(form, MY_LOGIN) }), 'Login details saved')}>
+        <Fields fields={MY_LOGIN} item={me} />
+        {errors.details && <p className="error wide" role="alert">{errors.details}</p>}
+        <div className="wide"><button className="button">Save details</button></div>
+      </form>
+      <form className="form panel" onSubmit={submit('password', async (form) => { await api('/admin/me/password', { method: 'POST', body: Object.fromEntries(new FormData(form)) }); form.reset(); }, 'Password changed. Your other devices are logged out.')}>
+        <h2 className="wide">Change password</h2>
+        <Password label="Current password" name="current" autoComplete="current-password" required />
+        <Password label="New password (8 or more characters)" name="password" autoComplete="new-password" minLength={8} required />
+        {errors.password && <p className="error wide" role="alert">{errors.password}</p>}
+        <div className="wide"><button className="button">Change password</button></div>
+      </form>
+    </>
+  );
+}
+
 function Login({ onLogin }) {
   const { data } = useApi('/site');
   const [error, setError] = useState('');
@@ -326,36 +378,39 @@ function Login({ onLogin }) {
       <div className="login-form">
         <h1>Studio login</h1>
         <form className="form single" onSubmit={submit}>
-          <label>Username<input name="username" autoComplete="username" required /></label>
-          <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
+          <label>Mobile number, email or username<input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required /></label>
+          <Password label="Password" name="password" autoComplete="current-password" required />
           {error && <p className="error" role="alert">{error}</p>}
           <button className="button">Log in</button>
         </form>
+        <p className="soft">Forgot your password? A studio owner can set a new one under Team.</p>
         <Link to="/">Back to website</Link>
       </div>
     </main>
   );
 }
 
-function Panel({ settings, reloadSettings }) {
+function Panel({ me, reloadMe }) {
   const [tab, setTab] = useState('today');
   const [toast, setToast] = useState('');
+  const settings = useApi('/admin/settings');
   const enquiries = useApi('/admin/enquiries');
   const galleries = useApi('/admin/galleries');
   useEffect(() => { if (!toast) return undefined; const t = setTimeout(() => setToast(''), 3000); return () => clearTimeout(t); }, [toast]);
-  const refresh = () => { enquiries.reload(); galleries.reload(); reloadSettings(); };
+  const refresh = () => { enquiries.reload(); galleries.reload(); settings.reload(); reloadMe(); };
   const open = (k) => { setTab(k); refresh(); window.scrollTo(0, 0); };
   const badges = {
     enquiries: enquiries.data?.filter((x) => x.status === 'new').length,
     galleries: galleries.data?.filter((g) => !g.paid && g.payment_ref).length,
   };
-  const tabs = [['today', 'Today'], ['enquiries', 'Enquiries'], ...Object.entries(TYPES).map(([k, t]) => [k, t.tab]), ['settings', 'Studio details']];
-  const failed = enquiries.error || galleries.error;
+  const owner = me.role === 'owner';
+  const tabs = [['today', 'Today'], ['enquiries', 'Enquiries'], ...Object.entries(TYPES).filter(([, t]) => owner || !t.ownerOnly).map(([k, t]) => [k, t.tab]), ...(owner ? [['settings', 'Studio details']] : []), ['me', 'My login']];
+  const failed = enquiries.error || galleries.error || settings.error;
   return (
     <Notify.Provider value={setToast}>
       <div className="admin">
         <nav aria-label="Admin">
-          <p className="admin-brand">{settings.studio_name}</p>
+          <p className="admin-brand">{settings.data?.studio_name}</p>
           {tabs.map(([k, label]) => (
             <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => open(k)}>
               {label}{badges[k] > 0 && <span className="badge" aria-label={`${badges[k]} need attention`}>{badges[k]}</span>}
@@ -368,10 +423,11 @@ function Panel({ settings, reloadSettings }) {
         </nav>
         <main>
           {tab === 'today' && (failed ? <p className="error" role="alert">{failed.message}</p>
-            : enquiries.data && galleries.data ? <Today enquiries={enquiries.data} galleries={galleries.data} settings={settings} open={open} /> : <p>Loading</p>)}
+            : enquiries.data && galleries.data && settings.data ? <Today me={me} enquiries={enquiries.data} galleries={galleries.data} settings={settings.data} open={open} /> : <p>Loading</p>)}
           {tab === 'enquiries' && <Enquiries refresh={refresh} />}
-          {tab === 'settings' && <Settings settings={settings} refresh={refresh} />}
-          {TYPES[tab] && <Collection key={tab} type={tab} refresh={refresh} />}
+          {tab === 'settings' && settings.data && <Settings settings={settings.data} refresh={refresh} />}
+          {tab === 'me' && <MyLogin me={me} refresh={refresh} />}
+          {TYPES[tab] && <Collection key={tab} type={tab} me={me} refresh={refresh} />}
         </main>
         <p className={`toast ${toast ? 'on' : ''}`} role="status">{toast}</p>
       </div>
@@ -380,10 +436,10 @@ function Panel({ settings, reloadSettings }) {
 }
 
 export default function Admin() {
-  const { data, error, reload } = useApi('/admin/settings');
+  const { data, error, reload } = useApi('/admin/me');
   useEffect(() => { document.title = 'Studio admin'; }, []);
   if (error?.status === 401) return <Login onLogin={reload} />;
   if (error) return <div className="notice"><p role="alert">{error.message}</p><button className="button" onClick={reload}>Try again</button></div>;
   if (!data) return <p className="notice">Loading</p>;
-  return <Panel settings={data} reloadSettings={reload} />;
+  return <Panel me={data} reloadMe={reload} />;
 }

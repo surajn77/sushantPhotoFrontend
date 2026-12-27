@@ -122,7 +122,10 @@ button { cursor: pointer; }
 .contacts { list-style: none; padding: 1.2rem 0 0; display: grid; gap: .6rem; }
 .form { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; align-items: end; }
 .form.single { grid-template-columns: 1fr; }
-.form label, .pay-form label { display: grid; gap: .3rem; font-weight: 600; }
+.form label, .pay-form label, .field { display: grid; gap: .3rem; font-weight: 600; }
+.password { position: relative; }
+.password input { padding-right: 4.5rem; }
+.password button { position: absolute; inset: 0 0 0 auto; padding: 0 1rem; border: 0; background: none; color: var(--rani); font-weight: 600; }
 input:not([type='checkbox']), select, textarea { width: 100%; min-width: 0; padding: .65rem .75rem .55rem; border: 1px solid #82938f; border-radius: 8px; background: #fff; font-weight: 400; }
 select, .form input:not([type='checkbox']) { min-height: 3rem; }
 .wide { grid-column: 1 / -1; }
@@ -187,6 +190,7 @@ select, .form input:not([type='checkbox']) { min-height: 3rem; }
 .admin-head p { color: var(--soft); margin-top: .4rem; }
 .soft { color: var(--soft); }
 .empty, .panel { background: var(--card); border-radius: 8px; padding: 1.8rem; max-width: none; }
+.panel + .panel { margin-top: 1rem; }
 .callout { background: #fbe9c6; color: #4d3200; border-radius: 6px; padding: .75rem 1rem .65rem; max-width: none; }
 .callout .text-button { padding: 0; }
 .button.quiet { background: var(--mint); color: var(--ink); }
@@ -213,7 +217,7 @@ select, .form input:not([type='checkbox']) { min-height: 3rem; }
 .card-cover.blank { display: grid; place-content: center; color: var(--soft); }
 .card-body { padding: 1.2rem 1.3rem; display: flex; flex-direction: column; gap: .5rem; flex: 1; }
 .card-head { display: flex; justify-content: space-between; align-items: start; gap: .8rem; }
-.card h2 { font-size: 1.3rem; font-stretch: 100%; letter-spacing: 0; line-height: 1.25; overflow-wrap: anywhere; }
+.card h2, .panel h2 { font-size: 1.3rem; font-stretch: 100%; letter-spacing: 0; line-height: 1.25; overflow-wrap: anywhere; }
 .card .actions { margin-top: .4rem; }
 .card .actions.end { margin-top: auto; padding-top: .5rem; }
 .enquiry-card .actions.end { justify-content: space-between; border-top: 1px solid var(--line); padding-top: .8rem; margin-top: .6rem; }
