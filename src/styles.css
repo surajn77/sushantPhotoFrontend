@@ -193,6 +193,7 @@ select, .form input:not([type='checkbox']) { min-height: 3rem; }
 .panel + .panel { margin-top: 1rem; }
 .callout { background: #fbe9c6; color: #4d3200; border-radius: 6px; padding: .75rem 1rem .65rem; max-width: none; }
 .callout .text-button { padding: 0; }
+.callout + .callout { margin-top: .6rem; }
 .button.quiet { background: var(--mint); color: var(--ink); }
 .button.quiet:hover { background: #c6ddd7; }
 
