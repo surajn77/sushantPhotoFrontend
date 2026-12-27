@@ -11,8 +11,8 @@ It needs the [backend](https://github.com/surajn77/sushantPhotoBackend) running.
 
 ## Build
 
-`npm run build` creates `dist/`. If the API has its own address, set `VITE_API_URL` before building.
-The host must send every unknown path to `index.html`.
+`npm run build` creates `dist/`. The live API address is in `.env.production`.
+`public/.htaccess` opens every page address with the app on Apache and LiteSpeed hosting.
 
 ## Links for ads
 
