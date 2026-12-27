@@ -1,0 +1,389 @@
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api, day, rupees, url, useApi, whatsapp } from '../api.js';
+import CopyLink from '../components/CopyLink.jsx';
+
+const Notify = createContext(() => {});
+const today = () => new Date().toLocaleDateString('en-CA');
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+const SORT = ['sort', 'Position (0 is first)', 'number'];
+const ACTIVE = ['active', 'Show on website', 'check', true];
+const TYPES = {
+  galleries: {
+    tab: 'Client galleries', one: 'gallery', name: (x) => x.title, photos: true, layout: 'cards',
+    help: 'Send each client a private link. Photos stay locked until you confirm the payment.',
+    fields: [['title', 'Gallery name'], ['client_name', 'Client name (shown in the watermark)'], ['amount_due', 'Amount to pay (₹)', 'number']],
+    empty: 'No client galleries yet. Add one, upload the photos, then send the client its link.',
+  },
+  shoots: {
+    tab: 'Shoots', one: 'shoot', name: (x) => x.title, photos: true, layout: 'cards',
+    help: 'The first photo is the cover. The first five wide covers also appear at the top of the home page.',
+    fields: [['title', 'Shoot name'], ['category', 'Category'], ['location', 'Location'], ['story', 'Short story', 'area'], SORT, ACTIVE],
+    empty: 'No shoots yet. A shoot appears on the website once it has a photo.',
+  },
+  packages: {
+    tab: 'Packages', one: 'package', name: (x) => x.name, layout: 'cards small',
+    help: 'Copy a package link into your ad. It opens the enquiry form with that package selected.',
+    fields: [['name', 'Package name'], ['price', 'Price (₹)', 'number'], ['unit', 'Price note, such as per day'], ['summary', 'Summary'], ['includes', 'What is included, one per line', 'area'], SORT, ['featured', 'Highlight', 'check'], ACTIVE],
+    empty: 'No packages yet.',
+  },
+  ads: {
+    tab: 'Offers and ads', one: 'offer', name: (x) => x.title, layout: 'cards small',
+    help: 'Offers appear below the top photo on the home page, between their start and last dates.',
+    fields: [['title', 'Headline'], ['body', 'Text'], ['button_text', 'Link text'], ['link', 'Link (https://, / or #)'], ['starts_on', 'Start date (optional)', 'date'], ['ends_on', 'Last date (optional)', 'date'], SORT, ACTIVE],
+    empty: 'No offers yet.',
+  },
+};
+const REQUIRED = ['title', 'name', 'client_name', 'category', 'studio_name'];
+
+function Fields({ fields, item }) {
+  return fields.map(([name, label, kind, initial]) => {
+    const value = item?.[name] ?? initial ?? '';
+    if (kind === 'check') return <label key={name} className="check"><input type="checkbox" name={name} defaultChecked={Boolean(value)} />{label}</label>;
+    if (kind === 'area') return <label key={name} className="wide">{label}<textarea name={name} rows={4} defaultValue={value} /></label>;
+    return <label key={name}>{label}<input name={name} type={kind || 'text'} min={kind === 'number' ? 0 : undefined} defaultValue={kind === 'number' ? value || 0 : value} required={REQUIRED.includes(name)} /></label>;
+  });
+}
+function readForm(form, fields) {
+  const data = new FormData(form);
+  return Object.fromEntries(fields.map(([n, , kind]) => [n, kind === 'check' ? data.has(n) : kind === 'number' ? Number(data.get(n)) : data.get(n)]));
+}
+
+function EditDialog({ type, item, onDone, onClose }) {
+  const { fields, one, name } = TYPES[type];
+  const [error, setError] = useState('');
+  const dialog = useRef(null);
+  useEffect(() => { dialog.current.showModal(); }, []);
+  async function submit(e) {
+    e.preventDefault();
+    try {
+      onDone(await api(`/admin/${type}${item ? `/${item.id}` : ''}`, { method: item ? 'PATCH' : 'POST', body: readForm(e.currentTarget, fields) }));
+    } catch (err) { setError(err.message); }
+  }
+  return (
+    <dialog ref={dialog} className="edit" aria-labelledby="edit-title" onClose={onClose}>
+      <h2 id="edit-title">{item ? `Edit ${name(item)}` : `Add ${one}`}</h2>
+      <form className="form" onSubmit={submit}>
+        <Fields fields={fields} item={item} />
+        {error && <p className="error wide" role="alert">{error}</p>}
+        <div className="wide actions"><button className="button small">Save {one}</button><button type="button" className="text-button" onClick={() => dialog.current.close()}>Cancel</button></div>
+      </form>
+    </dialog>
+  );
+}
+
+function Photos({ type, item, onChange }) {
+  const [state, setState] = useState({});
+  const notify = useContext(Notify);
+  async function add(e) {
+    const input = e.target;
+    const files = [...input.files];
+    const failed = [];
+    for (const [i, file] of files.entries()) {
+      setState({ done: i, total: files.length });
+      const body = new FormData();
+      body.append('photo', file);
+      try { onChange(await api(`/admin/${type}/${item.id}/photos`, { method: 'POST', body })); } catch (err) { failed.push(`${file.name}: ${err.message}`); }
+    }
+    input.value = '';
+    setState({ failed });
+    if (files.length > failed.length) notify(`${plural(files.length - failed.length, 'photo')} added`);
+  }
+  async function remove(p) {
+    if (!window.confirm('Delete this photo? This cannot be undone.')) return;
+    try { onChange(await api(`/admin/${type}/${item.id}/photos/${p.id}`, { method: 'DELETE' })); notify('Photo deleted'); } catch (err) { setState({ failed: [err.message] }); }
+  }
+  return (
+    <details className="manage" open={!item.photos.length || undefined}>
+      <summary>{item.photos.length ? `Manage ${plural(item.photos.length, 'photo')}` : 'Add photos'}</summary>
+      <label className="add-photos">
+        {state.total ? <>Uploading {state.done + 1} of {state.total}<progress value={state.done} max={state.total} /></> : 'Drop photos here, or click to choose'}
+        <input type="file" accept="image/jpeg,image/png,image/webp,image/tiff" multiple disabled={Boolean(state.total)} onChange={add} />
+      </label>
+      {state.failed?.map((f) => <p key={f} className="error" role="alert">{f}</p>)}
+      <div className="admin-photos">
+        {item.photos.map((p, i) => (
+          <div key={p.id}><img src={url(p.url)} alt={`Photo ${i + 1}`} loading="lazy" /><button type="button" onClick={() => remove(p)} aria-label={`Delete photo ${i + 1}`}>Delete</button></div>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+function GalleryBody({ item, onChange }) {
+  const [error, setError] = useState('');
+  const notify = useContext(Notify);
+  const patch = async (body, message) => {
+    try { onChange(await api(`/admin/galleries/${item.id}`, { method: 'PATCH', body })); setError(''); notify(message); } catch (err) { setError(err.message); }
+  };
+  const link = `${window.location.origin}/g/${item.token}`;
+  return (
+    <>
+      {!item.paid && item.payment_ref && <p className="callout">Client sent UPI reference <strong>{item.payment_ref}</strong>. Check your bank, then unlock.</p>}
+      <div className="actions">
+        {item.paid
+          ? <button type="button" className="button small quiet" onClick={() => patch({ paid: false, download_enabled: false }, 'Gallery locked')}>Mark unpaid and lock</button>
+          : <button type="button" className="button small" onClick={() => patch({ paid: true, download_enabled: true }, 'Gallery unlocked')}>Mark paid and unlock</button>}
+        <label className="check"><input type="checkbox" checked={item.download_enabled} onChange={(e) => patch({ download_enabled: e.target.checked }, e.target.checked ? 'Download is on' : 'Download is off')} />Allow download</label>
+      </div>
+      <div className="actions">
+        <CopyLink path={`/g/${item.token}`} label="Copy client link" />
+        <a href={`https://wa.me/?text=${encodeURIComponent(`Your photos are ready: ${link}`)}`} target="_blank" rel="noreferrer">Share on WhatsApp</a>
+        <Link to={`/g/${item.token}`} target="_blank">Open</Link>
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+    </>
+  );
+}
+
+function adStatus(ad) {
+  if (!ad.active) return ['Hidden', ''];
+  if (ad.starts_on && ad.starts_on > today()) return [`Starts ${day(ad.starts_on)}`, 'wait'];
+  if (ad.ends_on && ad.ends_on < today()) return ['Ended', ''];
+  return ['Live', 'good'];
+}
+function status(type, item) {
+  if (type === 'galleries') return item.paid ? ['Paid', 'good'] : [`${rupees(item.amount_due)} pending`, 'wait'];
+  if (type === 'ads') return adStatus(item);
+  if (type === 'shoots' && !item.photos.length) return ['Needs a photo', 'wait'];
+  return item.active ? ['On website', 'good'] : ['Hidden', ''];
+}
+
+function Card({ type, item, onChange, onEdit, onDelete }) {
+  const t = TYPES[type];
+  const [label, tone] = status(type, item);
+  return (
+    <article className="card">
+      {t.photos && (item.photos[0] ? <img className="card-cover" src={url(item.photos[0].url)} alt="" loading="lazy" /> : <div className="card-cover blank">No photos yet</div>)}
+      <div className="card-body">
+        <div className="card-head"><h2>{t.name(item)}</h2><span className={`tag ${tone}`}>{label}</span></div>
+        {type === 'galleries' && <><p className="soft">{item.client_name}, {day(item.created_at)}</p><GalleryBody item={item} onChange={onChange} /></>}
+        {type === 'shoots' && <p className="soft">{[item.category, item.location].filter(Boolean).join(', ')}</p>}
+        {type === 'packages' && <><p className="price">{rupees(item.price)} <span>{item.unit}</span></p><p>{item.summary}</p>{item.featured && <p className="soft">Highlighted</p>}</>}
+        {type === 'ads' && <><p>{item.body}</p>{item.ends_on && <p className="soft">Last date {day(item.ends_on)}</p>}</>}
+        <div className="actions end">
+          <button type="button" className="text-button" onClick={onEdit}>Edit</button>
+          {type === 'packages' && <CopyLink path={`/?package=${item.slug}#enquiry`} label="Copy package link" />}
+          {type === 'shoots' && item.active && item.photos.length > 0 && <Link to={`/shoots/${item.slug}`} target="_blank">Open</Link>}
+          <button type="button" className="text-button danger" onClick={onDelete}>Delete</button>
+        </div>
+        {t.photos && <Photos type={type} item={item} onChange={onChange} />}
+      </div>
+    </article>
+  );
+}
+
+function Collection({ type, refresh }) {
+  const t = TYPES[type];
+  const { data, error, reload } = useApi(`/admin/${type}`);
+  const [items, setItems] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const notify = useContext(Notify);
+  useEffect(() => { if (data) setItems(data); }, [data]);
+  const replace = (saved) => { setItems((list) => list.map((x) => (x.id === saved.id ? saved : x))); if (type === 'galleries') refresh(); };
+  async function remove(item) {
+    if (!window.confirm(`Delete "${t.name(item)}"${t.photos ? ' and all its photos' : ''}? This cannot be undone.`)) return;
+    try { await api(`/admin/${type}/${item.id}`, { method: 'DELETE' }); notify(`Deleted ${t.name(item)}`); reload(); refresh(); } catch (err) { notify(err.message); }
+  }
+  if (error) return <p className="error" role="alert">{error.message}</p>;
+  if (!items) return <p>Loading</p>;
+  return (
+    <>
+      <div className="admin-head"><div><h1>{t.tab}</h1><p>{t.help}</p></div><button className="button" onClick={() => setEditing('new')}>Add {t.one}</button></div>
+      {editing && (
+        <EditDialog
+          type={type} item={editing === 'new' ? null : editing} onClose={() => setEditing(null)}
+          onDone={() => { setEditing(null); notify('Saved'); reload(); refresh(); }}
+        />
+      )}
+      {!items.length && <p className="empty">{t.empty}</p>}
+      <div className={t.layout}>
+        {items.map((item) => <Card key={item.id} type={type} item={item} onChange={replace} onEdit={() => setEditing(item)} onDelete={() => remove(item)} />)}
+      </div>
+    </>
+  );
+}
+
+const STATUSES = { new: 'New', contacted: 'Contacted', booked: 'Booked', closed: 'Closed' };
+function Enquiries({ refresh }) {
+  const { data, error, reload } = useApi('/admin/enquiries');
+  const [filter, setFilter] = useState('all');
+  const [search, setSearch] = useState('');
+  const notify = useContext(Notify);
+  const run = async (fn, message) => { try { await fn(); notify(message); reload(); refresh(); } catch (err) { notify(err.message); } };
+  if (error) return <p className="error" role="alert">{error.message}</p>;
+  if (!data) return <p>Loading</p>;
+  const count = (s) => data.filter((x) => s === 'all' || x.status === s).length;
+  const words = search.trim().toLowerCase();
+  const shown = data.filter((x) => (filter === 'all' || x.status === filter) && (!words || [x.name, x.phone, x.city, x.event_type, x.package].join(' ').toLowerCase().includes(words)));
+  return (
+    <>
+      <div className="admin-head"><div><h1>Enquiries</h1><p>Everyone who filled in the form on your website.</p></div></div>
+      {!data.length ? <p className="empty">No enquiries yet. They appear here when someone fills in the form on the website.</p> : (
+        <>
+          <div className="toolbar">
+            <div className="filters" role="group" aria-label="Filter by status">
+              {[['all', 'All'], ...Object.entries(STATUSES)].map(([k, l]) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{l} {count(k)}</button>)}
+            </div>
+            <input type="search" placeholder="Search name, phone or city" aria-label="Search enquiries" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </div>
+          {!shown.length && <p className="empty">Nothing matches. Try another status or search.</p>}
+          <div className="enquiries">
+            {shown.map((x) => (
+              <article key={x.id} className={`card enquiry-card is-${x.status}`}>
+                <div className="card-body">
+                  <div className="card-head"><h2>{x.name}</h2><span className="soft">{day(x.created_at)}</span></div>
+                  <p>{[x.event_type, x.event_date && day(x.event_date), x.city, x.package && `${x.package} package`].filter(Boolean).join(', ') || 'No event details given'}</p>
+                  {x.message && <p className="message">{x.message}</p>}
+                  {x.source && <p className="soft">Came from {x.source}</p>}
+                  <div className="actions">
+                    <a className="button small" href={whatsapp(x.phone, `Hello ${x.name}, thank you for your enquiry.`)} target="_blank" rel="noreferrer">WhatsApp</a>
+                    <a className="button small quiet" href={`tel:${x.phone.replace(/[^\d+]/g, '')}`}>Call {x.phone}</a>
+                    {x.email && <a href={`mailto:${x.email}`}>{x.email}</a>}
+                  </div>
+                  <div className="actions end">
+                    <label className="inline">Status <select value={x.status} onChange={(e) => run(() => api(`/admin/enquiries/${x.id}`, { method: 'PATCH', body: { status: e.target.value } }), `${x.name} is now ${STATUSES[e.target.value].toLowerCase()}`)}>
+                      {Object.entries(STATUSES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                    </select></label>
+                    <button type="button" className="text-button danger" onClick={() => window.confirm(`Delete the enquiry from ${x.name}?`) && run(() => api(`/admin/enquiries/${x.id}`, { method: 'DELETE' }), 'Enquiry deleted')}>Delete</button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+function Today({ enquiries, galleries, settings, open }) {
+  const fresh = enquiries.filter((x) => x.status === 'new');
+  const booked = enquiries.filter((x) => x.status === 'booked' && x.event_date && x.event_date >= today()).sort((a, b) => a.event_date.localeCompare(b.event_date));
+  const real = galleries.filter((g) => !g.is_demo);
+  const unpaid = real.filter((g) => !g.paid && g.amount_due > 0);
+  const toCheck = unpaid.filter((g) => g.payment_ref);
+  const owed = unpaid.reduce((sum, g) => sum + g.amount_due, 0);
+  const missing = [!settings.phone && 'phone number', !settings.whatsapp && 'WhatsApp number', !settings.upi_id && 'UPI ID'].filter(Boolean);
+  const hour = new Date().getHours();
+  return (
+    <>
+      <section className="today">
+        <h1>Good {hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}.</h1>
+        <p>
+          {fresh.length ? <><button type="button" onClick={() => open('enquiries')}>{plural(fresh.length, 'new enquiry', 'new enquiries')}</button> to answer</> : 'No new enquiries'}
+          {unpaid.length ? <>, and <button type="button" onClick={() => open('galleries')}>{rupees(owed)}</button> still to come from {plural(unpaid.length, 'client')}.</> : ', and no client payments pending.'}
+        </p>
+      </section>
+      {missing.length > 0 && <p className="callout">Add your {missing.join(', ').replace(/, ([^,]*)$/, ' and $1')} so clients can reach and pay you. <button type="button" className="text-button" onClick={() => open('settings')}>Open studio details</button></p>}
+      <div className="today-lists">
+        <section><h2>Payments to check</h2>
+          {toCheck.length ? <ul>{toCheck.map((g) => <li key={g.id}><strong>{g.client_name}</strong><span>{rupees(g.amount_due)}, UPI reference {g.payment_ref}</span></li>)}</ul> : <p className="soft">When a client sends a UPI reference, it shows here.</p>}
+        </section>
+        <section><h2>New enquiries</h2>
+          {fresh.length ? <ul>{fresh.slice(0, 6).map((x) => <li key={x.id}><strong>{x.name}</strong><span>{[x.event_type, x.event_date && day(x.event_date), x.phone].filter(Boolean).join(', ')}</span></li>)}</ul> : <p className="soft">You have answered everyone.</p>}
+        </section>
+        <section><h2>Upcoming shoots</h2>
+          {booked.length ? <ul>{booked.slice(0, 6).map((x) => <li key={x.id}><strong>{day(x.event_date)}</strong><span>{[x.name, x.event_type, x.city].filter(Boolean).join(', ')}</span></li>)}</ul> : <p className="soft">Mark an enquiry as booked to see its date here.</p>}
+        </section>
+      </div>
+    </>
+  );
+}
+
+const SETTINGS = [['studio_name', 'Studio name'], ['city', 'City'], ['phone', 'Phone', 'tel'], ['whatsapp', 'WhatsApp number', 'tel'], ['email', 'Email', 'email'], ['instagram', 'Instagram link', 'url'], ['upi_id', 'UPI ID, such as name@bank'], ['upi_name', 'Name on the UPI account']];
+function Settings({ settings, refresh }) {
+  const [error, setError] = useState('');
+  const notify = useContext(Notify);
+  async function submit(e) {
+    e.preventDefault();
+    try { await api('/admin/settings', { method: 'PUT', body: readForm(e.currentTarget, SETTINGS) }); setError(''); notify('Details saved'); refresh(); } catch (err) { setError(err.message); }
+  }
+  return (
+    <>
+      <div className="admin-head"><div><h1>Studio details</h1><p>Empty contact details stay hidden on the website. Client payments go to the UPI ID you enter here.</p></div></div>
+      <form className="form panel" onSubmit={submit}>
+        <Fields fields={SETTINGS} item={settings} />
+        {error && <p className="error wide" role="alert">{error}</p>}
+        <div className="wide"><button className="button">Save details</button></div>
+      </form>
+    </>
+  );
+}
+
+function Login({ onLogin }) {
+  const { data } = useApi('/site');
+  const [error, setError] = useState('');
+  async function submit(e) {
+    e.preventDefault();
+    try { await api('/admin/login', { method: 'POST', body: Object.fromEntries(new FormData(e.currentTarget)) }); onLogin(); } catch (err) { setError(err.message); }
+  }
+  const photo = data?.shoots[0]?.cover;
+  return (
+    <main className="login">
+      <div className="login-photo">{photo && <img src={url(photo.url)} alt="" />}</div>
+      <div className="login-form">
+        <h1>Studio login</h1>
+        <form className="form single" onSubmit={submit}>
+          <label>Username<input name="username" autoComplete="username" required /></label>
+          <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
+          {error && <p className="error" role="alert">{error}</p>}
+          <button className="button">Log in</button>
+        </form>
+        <Link to="/">Back to website</Link>
+      </div>
+    </main>
+  );
+}
+
+function Panel({ settings, reloadSettings }) {
+  const [tab, setTab] = useState('today');
+  const [toast, setToast] = useState('');
+  const enquiries = useApi('/admin/enquiries');
+  const galleries = useApi('/admin/galleries');
+  useEffect(() => { if (!toast) return undefined; const t = setTimeout(() => setToast(''), 3000); return () => clearTimeout(t); }, [toast]);
+  const refresh = () => { enquiries.reload(); galleries.reload(); reloadSettings(); };
+  const open = (k) => { setTab(k); refresh(); window.scrollTo(0, 0); };
+  const badges = {
+    enquiries: enquiries.data?.filter((x) => x.status === 'new').length,
+    galleries: galleries.data?.filter((g) => !g.paid && g.payment_ref).length,
+  };
+  const tabs = [['today', 'Today'], ['enquiries', 'Enquiries'], ...Object.entries(TYPES).map(([k, t]) => [k, t.tab]), ['settings', 'Studio details']];
+  const failed = enquiries.error || galleries.error;
+  return (
+    <Notify.Provider value={setToast}>
+      <div className="admin">
+        <nav aria-label="Admin">
+          <p className="admin-brand">{settings.studio_name}</p>
+          {tabs.map(([k, label]) => (
+            <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => open(k)}>
+              {label}{badges[k] > 0 && <span className="badge" aria-label={`${badges[k]} need attention`}>{badges[k]}</span>}
+            </button>
+          ))}
+          <div className="admin-nav-end">
+            <Link to="/">View website</Link>
+            <button type="button" onClick={() => api('/admin/logout', { method: 'POST' }).then(() => window.location.reload(), (e) => setToast(e.message))}>Log out</button>
+          </div>
+        </nav>
+        <main>
+          {tab === 'today' && (failed ? <p className="error" role="alert">{failed.message}</p>
+            : enquiries.data && galleries.data ? <Today enquiries={enquiries.data} galleries={galleries.data} settings={settings} open={open} /> : <p>Loading</p>)}
+          {tab === 'enquiries' && <Enquiries refresh={refresh} />}
+          {tab === 'settings' && <Settings settings={settings} refresh={refresh} />}
+          {TYPES[tab] && <Collection key={tab} type={tab} refresh={refresh} />}
+        </main>
+        <p className={`toast ${toast ? 'on' : ''}`} role="status">{toast}</p>
+      </div>
+    </Notify.Provider>
+  );
+}
+
+export default function Admin() {
+  const { data, error, reload } = useApi('/admin/settings');
+  useEffect(() => { document.title = 'Studio admin'; }, []);
+  if (error?.status === 401) return <Login onLogin={reload} />;
+  if (error) return <div className="notice"><p role="alert">{error.message}</p><button className="button" onClick={reload}>Try again</button></div>;
+  if (!data) return <p className="notice">Loading</p>;
+  return <Panel settings={data} reloadSettings={reload} />;
+}
