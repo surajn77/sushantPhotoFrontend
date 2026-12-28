@@ -152,11 +152,10 @@ select, .form input:not([type='checkbox']) { min-height: 3rem; }
 /* Screenshot protection: see useShield.js */
 .guarded { position: relative; -webkit-touch-callout: none; user-select: none; }
 .guarded img { pointer-events: none; -webkit-user-select: none; }
-.shield-note { display: none; }
-.shielded .guarded img { visibility: hidden; }
-.shielded .guarded .frame { background: var(--mint); }
-.shielded .guarded .shield-note { display: block; position: fixed; bottom: 5.5rem; left: 50%; translate: -50% 0; z-index: 7; width: max-content; max-width: 90vw; padding: 1rem 1.4rem; border-radius: 8px; background: var(--rani); color: #fff; font-weight: 650; text-align: center; }
-@media print { .guarded, .guarded * { display: none !important; } }
+/* Opacity, not visibility, so files can still be dropped on the admin. Open dialogs need their own rule. */
+.shielded #root, .shielded dialog, .shielded dialog::backdrop { opacity: 0 !important; transition: none !important; animation: none !important; }
+.shielded body::after { content: 'This page is hidden. Click or tap to keep viewing.'; position: fixed; top: 50%; left: 50%; translate: -50% -50%; z-index: 99; width: max-content; max-width: 90vw; padding: 1rem 1.4rem; border-radius: 8px; background: var(--rani); color: #fff; font-weight: 650; text-align: center; pointer-events: none; }
+@media print { body { display: none !important; } }
 .pay { display: flex; flex-wrap: wrap; gap: 1.5rem 3rem; align-items: center; background: var(--mint); border-radius: 8px; padding: 1.6rem; margin-top: 1.5rem; }
 .pay > div { flex: 1 1 320px; display: grid; gap: .7rem; justify-items: start; }
 .pay h2 { font-size: 1.8rem; }
@@ -244,6 +243,26 @@ select, .form input:not([type='checkbox']) { min-height: 3rem; }
 .add-photos:focus-within { outline: 3px solid var(--rani); }
 .add-photos input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 progress { accent-color: var(--rani); }
+.grade { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1rem; align-items: start; }
+.grade > div { position: sticky; top: 1rem; }
+.grade-photo { display: grid; place-content: center; min-height: 240px; background: #0c1413; border-radius: 8px; overflow: hidden; }
+.grade-photo.error { padding: 1.5rem; background: var(--card); }
+.grade-photo canvas { display: block; max-width: 100%; max-height: 68vh; }
+.grade-tools { border: 0; margin: 0; min-width: 0; padding: 1.3rem; display: grid; gap: 1.1rem; }
+.grade-tools h2 { margin-bottom: .3rem; }
+.hidden-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.slider { display: grid; grid-template-columns: 1fr auto; padding: .25rem 0; }
+.slider input { grid-column: 1 / -1; width: 100%; accent-color: var(--rani); }
+.slider output { font-variant-numeric: tabular-nums; color: var(--soft); }
+.grade-apply { margin-top: 1rem; display: grid; gap: .8rem; }
+.grade-apply .actions { margin-top: 0; }
+.grade-job { display: grid; gap: .5rem; justify-items: start; }
+.grade-job progress { width: 100%; }
+.grade-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: .8rem; }
+.grade-list button { display: block; width: 100%; padding: 0; border: 0; background: var(--mint); border-radius: 4px; overflow: hidden; }
+.grade-list .on button { outline: 3px solid var(--rani); outline-offset: 2px; }
+.grade-list img { width: 100%; height: 100px; object-fit: cover; }
+.grade-list .check { padding-top: .4rem; }
 .toast { position: fixed; left: 50%; bottom: 1.5rem; z-index: 10; translate: -50% 5rem; padding: .8rem 1.4rem .7rem; border-radius: 8px; background: var(--ink); color: #fff; font-weight: 600; visibility: hidden; transition: translate .3s ease; }
 .toast.on { translate: -50% 0; visibility: visible; }
 
@@ -269,6 +288,10 @@ progress { accent-color: var(--rani); }
   .login { grid-template-columns: 1fr; grid-template-rows: 32vh auto; }
   .login-form { align-content: start; }
   .admin { display: block; }
+  .grade { grid-template-columns: minmax(0, 1fr); }
+  .grade > div { top: 3.6rem; z-index: 1; background: #e9efed; padding-bottom: .6rem; }
+  .grade-photo { min-height: 160px; }
+  .grade-photo canvas { max-height: 38vh; }
   .admin > nav { flex-direction: row; height: auto; overflow-x: auto; z-index: 2; padding: .6rem; }
   .admin-brand { display: none; }
   .admin nav button, .admin nav a { width: auto; gap: .5rem; }

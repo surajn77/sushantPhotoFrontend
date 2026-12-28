@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api, rupees, url, useApi, whatsapp } from '../api.js';
 import { Lightbox, PhotoRows } from '../components/Photos.jsx';
-import { useShield } from '../components/useShield.js';
 
 function Payment({ gallery, token, reload }) {
   const { payment, studio } = gallery;
@@ -24,7 +23,7 @@ function Payment({ gallery, token, reload }) {
     <section className="pay" aria-labelledby="pay-title">
       <div>
         <h2 id="pay-title">{gallery.amount_due > 0 ? `Pay ${rupees(gallery.amount_due)} to download` : 'Downloads are off for now'}</h2>
-        <p>You can view every photo now. The watermark goes away and downloads open once {studio.name} confirms your payment. Until then, photos hide when you leave this window.</p>
+        <p>You can view every photo now. The watermark goes away and downloads open once {studio.name} confirms your payment.</p>
         {payment && <a className="button upi" href={payment.link}>Pay with a UPI app</a>}
         {!payment && gallery.amount_due > 0 && <p>{gallery.is_demo ? 'This is a demo, so there is nothing to pay. A real gallery shows a UPI button and QR code here.' : 'Contact the studio for payment details.'}</p>}
         {studio.whatsapp && <p><a href={whatsapp(studio.whatsapp, `Hello, this is about the gallery "${gallery.title}".`)} target="_blank" rel="noreferrer">Ask the studio on WhatsApp</a></p>}
@@ -47,7 +46,6 @@ export default function Gallery() {
   const { token } = useParams();
   const { data, error, reload } = useApi(`/gallery/${token}`);
   const [index, setIndex] = useState(null);
-  useShield(Boolean(data && !data.download_enabled));
   useEffect(() => {
     if (data) document.title = data.title;
     const meta = Object.assign(document.createElement('meta'), { name: 'robots', content: 'noindex' });

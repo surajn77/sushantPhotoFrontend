@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useId, useRef, useState } from 'r
 import { Link } from 'react-router-dom';
 import { api, day, rupees, url, useApi, whatsapp } from '../api.js';
 import CopyLink from '../components/CopyLink.jsx';
+import Grade from './Grade.jsx';
 
 const Notify = createContext(() => {});
 const today = () => new Date().toLocaleDateString('en-CA');
@@ -404,7 +405,7 @@ function Panel({ me, reloadMe }) {
     galleries: galleries.data?.filter((g) => !g.paid && g.payment_ref).length,
   };
   const owner = me.role === 'owner';
-  const tabs = [['today', 'Today'], ['enquiries', 'Enquiries'], ...Object.entries(TYPES).filter(([, t]) => owner || !t.ownerOnly).map(([k, t]) => [k, t.tab]), ...(owner ? [['settings', 'Studio details']] : []), ['me', 'My login']];
+  const tabs = [['today', 'Today'], ['enquiries', 'Enquiries'], ...Object.entries(TYPES).filter(([, t]) => owner || !t.ownerOnly).flatMap(([k, t]) => (k === 'packages' ? [['grade', 'Photo colours'], [k, t.tab]] : [[k, t.tab]])), ...(owner ? [['settings', 'Studio details']] : []), ['me', 'My login']];
   const failed = enquiries.error || galleries.error || settings.error;
   return (
     <Notify.Provider value={setToast}>
@@ -425,6 +426,7 @@ function Panel({ me, reloadMe }) {
           {tab === 'today' && (failed ? <p className="error" role="alert">{failed.message}</p>
             : enquiries.data && galleries.data && settings.data ? <Today me={me} enquiries={enquiries.data} galleries={galleries.data} settings={settings.data} open={open} /> : <p>Loading</p>)}
           {tab === 'enquiries' && <Enquiries refresh={refresh} />}
+          {tab === 'grade' && <Grade notify={setToast} />}
           {tab === 'settings' && settings.data && <Settings settings={settings.data} refresh={refresh} />}
           {tab === 'me' && <MyLogin me={me} refresh={refresh} />}
           {TYPES[tab] && <Collection key={tab} type={tab} me={me} refresh={refresh} />}

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom';
 import '@fontsource-variable/anek-latin/standard.css';
 import './styles.css';
+import { useShield } from './components/useShield.js';
 import Home from './pages/Home.jsx';
 import Shoot from './pages/Shoot.jsx';
 import Gallery from './pages/Gallery.jsx';
@@ -29,8 +30,14 @@ function ScrollToTop() {
   return null;
 }
 
+function Shield() {
+  useShield();
+  return null;
+}
+
 createRoot(document.getElementById('root')).render(
   <BrowserRouter>
+    <Shield />
     <ScrollToTop />
     <Suspense fallback={<p className="notice">Loading</p>}>
       <Routes>

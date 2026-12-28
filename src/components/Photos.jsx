@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 
-const Hidden = () => <p className="shield-note">Photos are hidden. Click here to keep viewing.</p>;
-
 /** Rows of uncropped photos: each grows in proportion to its shape. */
 export function PhotoRows({ photos, onOpen, locked }) {
   return (
@@ -11,7 +9,6 @@ export function PhotoRows({ photos, onOpen, locked }) {
           <span className="frame"><img src={p.src} alt="" width={p.width} height={p.height} loading="lazy" draggable={!locked} /></span>
         </button>
       ))}
-      {locked && <Hidden />}
     </div>
   );
 }
@@ -43,7 +40,6 @@ export function Lightbox({ photos, index, setIndex, locked, action }) {
             {action?.(photo)}
             <button type="button" onClick={() => setIndex(null)}>Close</button>
           </div>
-          {locked && <Hidden />}
         </>
       )}
     </dialog>
