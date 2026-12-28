@@ -271,6 +271,10 @@ progress { accent-color: var(--rani); }
 .grade-photo { display: grid; place-content: center; min-height: 240px; background: #0c1413; border-radius: 18px; overflow: hidden; }
 .grade-photo.error { padding: 1.5rem; background: var(--card); }
 .grade-photo canvas { display: block; max-width: 100%; max-height: 68vh; }
+.grade-photo.erasing canvas { cursor: crosshair; touch-action: manipulation; }
+.grade-photo.painting canvas { touch-action: none; }
+.grade > div > .callout { margin-top: .6rem; }
+.grade-tools .soft { margin-bottom: .5rem; }
 .grade-tools { border: 0; margin: 0; min-width: 0; padding: 1.3rem; display: grid; gap: 1.1rem; }
 .grade-tools h2 { margin-bottom: .3rem; }
 .hidden-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

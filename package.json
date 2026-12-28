@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@fontsource-variable/anek-latin": "^6.0.1",
+    "@mediapipe/tasks-vision": "1.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.8"

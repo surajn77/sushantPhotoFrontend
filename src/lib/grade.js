@@ -6,9 +6,10 @@ export const LIMITS = {
   exposure: [-100, 100], contrast: [-100, 100], highlights: [-100, 100], shadows: [-100, 100],
   temperature: [-100, 100], tint: [-100, 100], saturation: [-100, 100], vibrance: [-100, 100],
   fade: [0, 100], sharpen: [0, 100],
+  blur: [0, 100], smooth: [0, 100], faces: [0, 100], // see retouch.js
 };
 export const NEUTRAL = Object.fromEntries(Object.keys(LIMITS).map((k) => [k, 0]));
-export const isNeutral = (edit) => !edit?.match && Object.keys(LIMITS).every((k) => !edit?.[k]);
+export const isNeutral = (edit) => !edit?.match && !edit?.spots?.length && Object.keys(LIMITS).every((k) => !edit?.[k]);
 
 const toLinear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const toScreen = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);

@@ -441,7 +441,7 @@ function Panel({ me, reloadMe }) {
     galleries: galleries.data?.filter((g) => !g.paid && g.payment_ref).length,
   };
   const owner = me.role === 'owner';
-  const tabs = [['today', 'Today'], ['enquiries', 'Enquiries'], ...Object.entries(TYPES).filter(([, t]) => owner || !t.ownerOnly).flatMap(([k, t]) => (k === 'packages' ? [['grade', 'Photo colours'], [k, t.tab]] : [[k, t.tab]])), ...(owner ? [['settings', 'Studio details']] : []), ['me', 'My login']];
+  const tabs = [['today', 'Today'], ['enquiries', 'Enquiries'], ...Object.entries(TYPES).filter(([, t]) => owner || !t.ownerOnly).flatMap(([k, t]) => (k === 'packages' ? [['grade', 'Photo editor'], [k, t.tab]] : [[k, t.tab]])), ...(owner ? [['settings', 'Studio details']] : []), ['me', 'My login']];
   const failed = enquiries.error || galleries.error || settings.error;
   return (
     <Notify.Provider value={setToast}>
