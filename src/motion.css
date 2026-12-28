@@ -58,7 +58,7 @@
     @keyframes drift { to { translate: 0 16%; } }
 
     /* Headings widen as they arrive: the typeface has a width axis. */
-    .section-head h2, #packages h2, .enquiry h2, .foot-name { animation: widen linear both; animation-timeline: view(); animation-range: entry 0% cover 32%; }
+    .section-head h2, .about h2, #packages h2, .enquiry h2, .foot-name { animation: widen linear both; animation-timeline: view(); animation-range: entry 0% cover 32%; }
     .foot-name { animation-range: entry 0% entry 100%; }
     @keyframes widen { from { font-stretch: 75%; opacity: .15; } }
 

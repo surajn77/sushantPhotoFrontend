@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api, whatsapp } from '../api.js';
 
-const EVENTS = ['Wedding', 'Pre-wedding', 'Family', 'Baby', 'Birthday', 'Product', 'Something else'];
+const EVENTS = ['Wedding', 'Pre-wedding', 'Fashion', 'Maternity', 'Newborn or baby', 'Kids', 'Family', 'Birthday', 'Product', 'Something else'];
 
 export default function EnquiryForm({ packages, selected, onSelect, settings }) {
   const [state, setState] = useState({ status: 'idle' });

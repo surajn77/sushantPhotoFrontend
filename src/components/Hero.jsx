@@ -22,7 +22,7 @@ export default function Hero({ shoots, city }) {
       </div>
       <div className="hero-text">
         <h1><Words text="Your people, as loud as they were." /></h1>
-        <p>Weddings, families and products, photographed in {city} and wherever you take us.</p>
+        <p>Weddings, fashion, maternity and babies, photographed in {city} and wherever you take us.</p>
         <div className="hero-actions"><a href="#enquiry" className="button">Check your date</a><a href="#packages" className="button ghost">See packages</a></div>
       </div>
       {list.length > 1 && (

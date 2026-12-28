@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { rupees, day, url, useApi, whatsapp } from '../api.js';
+import Brand from '../components/Brand.jsx';
 import Compare from '../components/Compare.jsx';
 import CopyLink from '../components/CopyLink.jsx';
 import EnquiryForm from '../components/EnquiryForm.jsx';
@@ -24,6 +25,11 @@ function animate(change) {
 
 function AdLink({ to, children }) {
   return /^(\/|#)/.test(to) ? <Link to={to}>{children}</Link> : <a href={to}>{children}</a>;
+}
+
+function Instagrams({ settings, className }) {
+  const links = [[settings.instagram, 'Instagram'], [settings.instagram_baby, 'Baby photography on Instagram']].filter(([to]) => to);
+  return <span className="instagrams">{links.map(([to, label]) => <a key={to} className={className} href={to} target="_blank" rel="noreferrer">{label}</a>)}</span>;
 }
 
 function ProofDemo({ demos }) {
@@ -66,7 +72,7 @@ export default function Home() {
   return (
     <>
       <header className="top">
-        <Link to="/" className="brand">{settings.studio_name}</Link>
+        <Link to="/" className="brand"><Brand name={settings.studio_name} logo={settings.logo} plate={settings.logo_plate} /></Link>
         <nav aria-label="Main"><a href="#shoots">Shoots</a><a href="#features">Your gallery</a><a href="#packages">Packages</a></nav>
         <a href="#enquiry" className="button small">Enquire</a>
       </header>
@@ -101,6 +107,16 @@ export default function Home() {
                   <span className="shoot-name"><strong>{s.title}</strong><span>{[s.category, s.location, `${s.photo_count} ${s.photo_count === 1 ? 'photo' : 'photos'}`].filter(Boolean).join(', ')}</span></span>
                 </Link>
               ))}
+            </div>
+          </section>
+        )}
+
+        {settings.about && (
+          <section id="about" className="section about">
+            <h2>About the studio</h2>
+            <div>
+              {settings.about.split('\n').filter((x) => x.trim()).map((x) => <p key={x}>{x}</p>)}
+              <Instagrams settings={settings} className="button quiet" />
             </div>
           </section>
         )}
@@ -145,7 +161,7 @@ export default function Home() {
                 {settings.phone && <li><a href={`tel:${settings.phone.replace(/[^\d+]/g, '')}`}>Call {settings.phone}</a></li>}
                 {settings.whatsapp && <li><a href={whatsapp(settings.whatsapp, 'Hello, I would like to know about a shoot.')} target="_blank" rel="noreferrer">Message on WhatsApp</a></li>}
                 {settings.email && <li><a href={`mailto:${settings.email}`}>{settings.email}</a></li>}
-                {settings.instagram && <li><a href={settings.instagram} target="_blank" rel="noreferrer">Instagram</a></li>}
+                {(settings.instagram || settings.instagram_baby) && <li><Instagrams settings={settings} /></li>}
               </ul>
             </div>
             <EnquiryForm packages={packages} selected={selected} onSelect={setSelected} settings={settings} />

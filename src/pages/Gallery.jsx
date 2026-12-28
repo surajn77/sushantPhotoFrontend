@@ -3,6 +3,7 @@ import Words from '../components/Words.jsx';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api, rupees, url, useApi, whatsapp } from '../api.js';
+import Brand from '../components/Brand.jsx';
 import { Lightbox, PhotoRows } from '../components/Photos.jsx';
 
 function Payment({ gallery, token, reload }) {
@@ -64,7 +65,7 @@ export default function Gallery() {
     <main className={locked ? 'locked' : ''}>
       <header className={`cover ${locked ? 'guarded' : ''}`}>
         {photos[0] && <img src={photos[0].src} alt="" />}
-        <span>{data.studio.name}</span>
+        <span><Brand name={data.studio.name} logo={data.studio.logo} plate={data.studio.logo_plate} /></span>
         <div><h1><Words text={data.title} /></h1><p>For {data.client_name}. {photos.length} {photos.length === 1 ? 'photo' : 'photos'}.</p></div>
       </header>
       <div className="section page">

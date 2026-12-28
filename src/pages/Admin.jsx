@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, day, rupees, url, useApi, whatsapp } from '../api.js';
+import Brand from '../components/Brand.jsx';
 import CopyLink from '../components/CopyLink.jsx';
 import Loading from '../components/Loading.jsx';
 import Grade from './Grade.jsx';
@@ -318,7 +319,39 @@ function Today({ me, enquiries, galleries, settings, open }) {
   );
 }
 
-const SETTINGS = [['studio_name', 'Studio name'], ['city', 'City'], ['phone', 'Phone', 'tel'], ['whatsapp', 'WhatsApp number', 'tel'], ['email', 'Email', 'email'], ['instagram', 'Instagram link', 'url'], ['upi_id', 'UPI ID, such as name@bank'], ['upi_name', 'Name on the UPI account']];
+const SETTINGS = [['studio_name', 'Studio name'], ['city', 'City'], ['phone', 'Phone', 'tel'], ['whatsapp', 'WhatsApp number', 'tel'], ['email', 'Email', 'email'], ['about', 'About the studio (shown on the home page)', 'area'], ['instagram', 'Instagram link', 'url'], ['instagram_baby', 'Baby photography Instagram link', 'url'], ['upi_id', 'UPI ID, such as name@bank'], ['upi_name', 'Name on the UPI account']];
+function Logo({ settings, refresh }) {
+  const [state, setState] = useState({});
+  const notify = useContext(Notify);
+  async function run(options, message) {
+    setState({ busy: true });
+    try { await api('/admin/logo', options); setState({}); notify(message); refresh(); } catch (err) { setState({ error: err.message }); }
+  }
+  function add(e) {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    const body = new FormData();
+    body.append('logo', file);
+    run({ method: 'POST', body }, 'Logo saved');
+  }
+  return (
+    <section className="panel logo-panel" aria-labelledby="logo-title">
+      <div>
+        <h2 id="logo-title">Logo</h2>
+        <p className="soft">{settings.logo ? 'Shown in the website menu, client galleries, this admin and the login page.' : 'Without a logo, your studio name is shown.'} A PNG with a see-through background looks best.</p>
+        {settings.logo && <button type="button" className="text-button danger" disabled={state.busy} onClick={() => window.confirm('Remove the logo and show the studio name again?') && run({ method: 'DELETE' }, 'Logo removed')}>Remove logo</button>}
+        {state.error && <p className="error" role="alert">{state.error}</p>}
+      </div>
+      <label className="add-photos">
+        {settings.logo && <Brand name={settings.studio_name} logo={settings.logo} plate={settings.logo_plate} />}
+        {state.busy ? 'Saving the logo' : settings.logo ? 'Drop a new logo here, or click to replace it' : 'Drop your logo here, or click to choose'}
+        <input type="file" accept="image/png,image/jpeg,image/webp" disabled={state.busy} onChange={add} />
+      </label>
+    </section>
+  );
+}
+
 function Settings({ settings, refresh }) {
   const [error, setError] = useState('');
   const notify = useContext(Notify);
@@ -329,6 +362,7 @@ function Settings({ settings, refresh }) {
   return (
     <>
       <div className="admin-head"><div><h1>Studio details</h1><p>Empty contact details stay hidden on the website. Client payments go to the UPI ID you enter here.</p></div></div>
+      <Logo settings={settings} refresh={refresh} />
       <form className="form panel" onSubmit={submit}>
         <Fields fields={SETTINGS} item={settings} />
         {error && <p className="error wide" role="alert">{error}</p>}
@@ -378,6 +412,7 @@ function Login({ onLogin }) {
     <main className="login">
       <div className="login-photo">{photo && <img src={url(photo.url)} alt="" />}</div>
       <div className="login-form">
+        {data?.settings.logo && <div><Brand name={data.settings.studio_name} logo={data.settings.logo} plate={data.settings.logo_plate} /></div>}
         <h1>Studio login</h1>
         <form className="form single" onSubmit={submit}>
           <label>Mobile number, email or username<input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required /></label>
@@ -412,7 +447,7 @@ function Panel({ me, reloadMe }) {
     <Notify.Provider value={setToast}>
       <div className="admin">
         <nav aria-label="Admin">
-          <p className="admin-brand">{settings.data?.studio_name}</p>
+          <p className="admin-brand">{settings.data && <Brand name={settings.data.studio_name} logo={settings.data.logo} plate={settings.data.logo_plate} />}</p>
           {tabs.map(([k, label]) => (
             <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => open(k)}>
               {label}{badges[k] > 0 && <span className="badge" aria-label={`${badges[k]} need attention`}>{badges[k]}</span>}
