@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 /**
  * Runs on every page. Hides the whole page the moment a screenshot is likely: the window loses focus (snipping tools do this),
  * the tab is hidden, or a screenshot, save or print key is pressed.
+ * On phones, three fingers on the screen also hide it: many Android phones take a screenshot with a three-finger swipe.
  * Browsers give no way to block a phone's own screenshot buttons, so the watermark on unpaid photos is the last line of defence.
  */
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -24,6 +25,9 @@ export function useShield() {
       }
     };
     const onVisibility = () => (document.hidden ? hide() : show());
+    // Two fingers stay free for zooming. The page comes back after the last finger is lifted.
+    const onTouch = (e) => { if (e.touches.length >= 3) hide(); };
+    const onTouchEnd = (e) => { if (!e.touches.length && root.classList.contains('shielded')) show(); };
     const stop = (e) => { if (e.target.closest?.('.guarded')) e.preventDefault(); };
     // The click that brings the page back must not press a button the visitor cannot see.
     const swallow = (e) => { if (e.isTrusted && root.classList.contains('shielded')) { e.preventDefault(); e.stopPropagation(); } };
@@ -31,6 +35,7 @@ export function useShield() {
       [window, 'click', swallow, true],
       [window, 'blur', hide], [window, 'focus', show], [window, 'pointerdown', show], [window, 'keydown', onKey, true], [window, 'keyup', onKey, true],
       [window, 'beforeprint', hide], [window, 'afterprint', show], [document, 'visibilitychange', onVisibility],
+      [window, 'touchstart', onTouch, { capture: true, passive: true }], [window, 'touchend', onTouchEnd, true], [window, 'touchcancel', onTouchEnd, true],
       [document, 'contextmenu', stop], [document, 'dragstart', stop],
     ];
     listeners.forEach(([t, n, f, c]) => t.addEventListener(n, f, c));
