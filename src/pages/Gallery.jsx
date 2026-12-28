@@ -8,6 +8,8 @@ import { Lightbox, PhotoRows } from '../components/Photos.jsx';
 
 function Payment({ gallery, token, reload }) {
   const { payment, studio } = gallery;
+  const clear = gallery.photos.filter((p) => !p.blurred).length;
+  const some = clear < gallery.photos.length;
   const [state, setState] = useState({});
   async function submit(e) {
     e.preventDefault();
@@ -26,7 +28,7 @@ function Payment({ gallery, token, reload }) {
     <section className="pay" aria-labelledby="pay-title">
       <div>
         <h2 id="pay-title">{gallery.amount_due > 0 ? `Pay ${rupees(gallery.amount_due)} to download` : 'Downloads are off for now'}</h2>
-        <p>You can view every photo now. The watermark goes away and downloads open once {studio.name} confirms your payment.</p>
+        <p>{some ? `The first ${clear} photos are a preview. All ${gallery.photos.length} photos open without blur or watermark` : 'The watermark goes away'} and downloads open once {studio.name} confirms your payment.</p>
         {payment && <a className="button upi" href={payment.link}>Pay with a UPI app</a>}
         {!payment && gallery.amount_due > 0 && <p>{gallery.is_demo ? 'This is a demo, so there is nothing to pay. A real gallery shows a UPI button and QR code here.' : 'Contact the studio for payment details.'}</p>}
         {studio.whatsapp && <p><a href={whatsapp(studio.whatsapp, `Hello, this is about the gallery "${gallery.title}".`)} target="_blank" rel="noreferrer">Ask the studio on WhatsApp</a></p>}
@@ -60,7 +62,7 @@ export default function Gallery() {
   const locked = !data.download_enabled;
   const base = url(`/api/gallery/${token}`);
   // The query changes with the lock, so a browser never reuses the watermarked copy.
-  const photos = data.photos.map((p) => ({ ...p, src: `${base}/photos/${p.id}?v=${locked ? 'proof' : 'clean'}` }));
+  const photos = data.photos.map((p) => ({ ...p, src: `${base}/photos/${p.id}?v=${p.blurred ? 'blur' : locked ? 'proof' : 'clean'}` }));
   return (
     <main className={locked ? 'locked' : ''}>
       <header className={`cover ${locked ? 'guarded' : ''}`}>

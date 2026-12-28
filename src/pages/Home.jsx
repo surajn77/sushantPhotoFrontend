@@ -11,7 +11,7 @@ import Hero from '../components/Hero.jsx';
 
 const FEATURES = [
   ['One private link', 'All your photos in one place, on any phone. No app, no login.'],
-  ['See before you pay', 'Every photo is open to view. Unpaid previews carry a watermark.'],
+  ['See before you pay', 'The first photos are open to view with a watermark. The rest open after payment.'],
   ['Pay by UPI', 'Scan or tap on the gallery page. The amount is already filled in.'],
   ['Protected until paid', 'Your name is on every preview, and on a computer the photos hide when a screen capture starts.'],
   ['Full-size originals', 'Once payment is confirmed, download one photo or the whole set.'],

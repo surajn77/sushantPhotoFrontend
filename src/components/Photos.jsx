@@ -5,8 +5,9 @@ export function PhotoRows({ photos, onOpen, locked }) {
   return (
     <div className={`rows ${locked ? 'guarded' : ''}`}>
       {photos.map((p, i) => (
-        <button key={p.id} type="button" className="rows-item" style={{ '--r': p.width / p.height }} onClick={() => onOpen(i)} aria-label={`Open photo ${i + 1} of ${photos.length}`}>
+        <button key={p.id} type="button" className="rows-item" style={{ '--r': p.width / p.height }} onClick={() => onOpen(i)} aria-label={`Open photo ${i + 1} of ${photos.length}${p.blurred ? ', blurred until payment' : ''}`}>
           <span className="frame"><img src={p.src} alt="" width={p.width} height={p.height} loading="lazy" draggable={!locked} /></span>
+          {p.blurred && <span className="blur-note" aria-hidden="true">Opens after payment</span>}
         </button>
       ))}
     </div>
@@ -34,6 +35,7 @@ export function Lightbox({ photos, index, setIndex, locked, action }) {
       {photo && (
         <>
           <img key={photo.id} src={photo.src} alt={`Photo ${index + 1} of ${photos.length}`} draggable={!locked} />
+          {photo.blurred && <span className="blur-note">Opens after payment</span>}
           <div className="lightbox-bar">
             <button type="button" onClick={() => step(-1)}>Previous</button>
             <span>{index + 1} of {photos.length}</span>

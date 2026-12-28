@@ -167,12 +167,14 @@ select, .form input:not([type='checkbox']) { min-height: 3rem; }
 .page { padding-top: 1.5rem; padding-bottom: 4rem; }
 .page .rows { margin-top: 1.5rem; }
 .page-actions, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1.2rem; margin-top: 1.5rem; }
+/* On photos the server sends blurred until payment */
+.blur-note { position: absolute; top: 50%; left: 50%; translate: -50% -50%; width: max-content; max-width: 90%; padding: .45rem .9rem; border-radius: 99px; background: rgb(12 20 19 / .82); color: #fff; font-size: .9rem; font-weight: 650; text-align: center; pointer-events: none; }
 /* Screenshot protection: see useShield.js */
 .guarded { position: relative; -webkit-touch-callout: none; user-select: none; }
 .guarded img { pointer-events: none; -webkit-user-select: none; }
 /* Opacity, not visibility, so files can still be dropped on the admin. Open dialogs need their own rule. */
 .shielded #root, .shielded dialog, .shielded dialog::backdrop { opacity: 0 !important; transition: none !important; animation: none !important; }
-.shielded body::after { content: 'This page is hidden. Click or tap to keep viewing.'; position: fixed; top: 50%; left: 50%; translate: -50% -50%; z-index: 99; width: max-content; max-width: 90vw; padding: 1rem 1.4rem; border-radius: 8px; background: var(--rani); color: #fff; font-weight: 650; text-align: center; pointer-events: none; }
+.shielded body::after { content: 'This page is hidden. Click, tap or press Enter to keep viewing.'; position: fixed; top: 50%; left: 50%; translate: -50% -50%; z-index: 99; width: max-content; max-width: 90vw; padding: 1rem 1.4rem; border-radius: 8px; background: var(--rani); color: #fff; font-weight: 650; text-align: center; pointer-events: none; }
 @media print { body { display: none !important; } }
 .pay { display: flex; flex-wrap: wrap; gap: 1.5rem 3rem; align-items: center; background: var(--mint); border-radius: 20px; padding: clamp(1.4rem, 3vw, 2.4rem); margin-top: 1.5rem; }
 .pay > div { flex: 1 1 320px; display: grid; gap: .7rem; justify-items: start; }
@@ -180,7 +182,7 @@ select, .form input:not([type='checkbox']) { min-height: 3rem; }
 .pay figcaption { text-align: center; margin-top: .3rem; }
 .pay-form { flex: 1 1 260px; display: grid; gap: .7rem; justify-items: start; }
 .pay-form label { width: 100%; }
-.lightbox { width: 100vw; height: 100dvh; max-width: none; max-height: none; border: 0; padding: 0; background: #0c1413; color: #fff; }
+.lightbox { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; border: 0; padding: 0; background: #0c1413; color: #fff; }
 .lightbox[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
 .lightbox img { width: 100%; height: 100%; object-fit: contain; }
 .lightbox-bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .3rem 1.4rem; padding: .7rem; }
