@@ -1,4 +1,6 @@
+import Loading from '../components/Loading.jsx';
 import { useEffect, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { rupees, day, url, useApi, whatsapp } from '../api.js';
 import Compare from '../components/Compare.jsx';
@@ -13,6 +15,12 @@ const FEATURES = [
   ['Protected until paid', 'Your name is on every preview, and on a computer the photos hide when a screen capture starts.'],
   ['Full-size originals', 'Once payment is confirmed, download one photo or the whole set.'],
 ];
+
+/** Runs a change as an animation where the browser can do that. */
+function animate(change) {
+  if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) change();
+  else document.startViewTransition(() => flushSync(change));
+}
 
 function AdLink({ to, children }) {
   return /^(\/|#)/.test(to) ? <Link to={to}>{children}</Link> : <a href={to}>{children}</a>;
@@ -48,7 +56,7 @@ export default function Home() {
 
   const categories = useMemo(() => ['All', ...new Set(data?.shoots.map((s) => s.category))], [data]);
   if (error) return <div className="notice"><p role="alert">{error.message}</p><button className="button" onClick={reload}>Try again</button></div>;
-  if (!data) return <p className="notice">Loading</p>;
+  if (!data) return <Loading page />;
 
   const { settings, ads, packages, shoots, demos } = data;
   const shown = shoots.filter((s) => category === 'All' || s.category === category);
@@ -83,12 +91,12 @@ export default function Home() {
             <div className="section-head">
               <h2>Shoots</h2>
               <div className="filters" role="group" aria-label="Filter shoots">
-                {categories.map((c) => <button key={c} type="button" aria-pressed={c === category} onClick={() => setCategory(c)}>{c}</button>)}
+                {categories.map((c) => <button key={c} type="button" aria-pressed={c === category} onClick={() => animate(() => setCategory(c))}>{c}</button>)}
               </div>
             </div>
             <div className="rows shoots">
               {shown.map((s) => (
-                <Link key={s.id} to={`/shoots/${s.slug}`} className="rows-item" style={{ '--r': s.cover.width / s.cover.height }}>
+                <Link key={s.id} to={`/shoots/${s.slug}`} className="rows-item" style={{ '--r': s.cover.width / s.cover.height, viewTransitionName: `shoot-${s.id}` }}>
                   <span className="frame"><img src={url(s.cover.url)} alt="" width={s.cover.width} height={s.cover.height} loading="lazy" /></span>
                   <span className="shoot-name"><strong>{s.title}</strong><span>{[s.category, s.location, `${s.photo_count} ${s.photo_count === 1 ? 'photo' : 'photos'}`].filter(Boolean).join(', ')}</span></span>
                 </Link>

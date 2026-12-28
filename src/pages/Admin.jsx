@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useId, useRef, useState } from 'r
 import { Link } from 'react-router-dom';
 import { api, day, rupees, url, useApi, whatsapp } from '../api.js';
 import CopyLink from '../components/CopyLink.jsx';
+import Loading from '../components/Loading.jsx';
 import Grade from './Grade.jsx';
 
 const Notify = createContext(() => {});
@@ -178,7 +179,7 @@ function Card({ type, item, own, onChange, onEdit, onDelete }) {
   const [label, tone] = status(type, item);
   return (
     <article className="card">
-      {t.photos && (item.photos[0] ? <img className="card-cover" src={url(item.photos[0].url)} alt="" loading="lazy" /> : <div className="card-cover blank">No photos yet</div>)}
+      {t.photos && (item.photos[0] ? <div className="card-photo"><img className="card-cover" src={url(item.photos[0].url)} alt="" loading="lazy" /></div> : <div className="card-cover blank">No photos yet</div>)}
       <div className="card-body">
         <div className="card-head"><h2>{t.name(item)}</h2><span className={`tag ${tone}`}>{label}</span></div>
         {type === 'galleries' && <><p className="soft">{item.client_name}, {day(item.created_at)}</p><GalleryBody item={item} onChange={onChange} /></>}
@@ -211,7 +212,7 @@ function Collection({ type, me, refresh }) {
     try { await api(`/admin/${type}/${item.id}`, { method: 'DELETE' }); notify(`Deleted ${t.name(item)}`); reload(); refresh(); } catch (err) { notify(err.message); }
   }
   if (error) return <p className="error" role="alert">{error.message}</p>;
-  if (!items) return <p>Loading</p>;
+  if (!items) return <Loading />;
   return (
     <>
       <div className="admin-head"><div><h1>{t.tab}</h1><p>{t.help}</p></div><button className="button" onClick={() => setEditing('new')}>Add {t.one}</button></div>
@@ -237,7 +238,7 @@ function Enquiries({ refresh }) {
   const notify = useContext(Notify);
   const run = async (fn, message) => { try { await fn(); notify(message); reload(); refresh(); } catch (err) { notify(err.message); } };
   if (error) return <p className="error" role="alert">{error.message}</p>;
-  if (!data) return <p>Loading</p>;
+  if (!data) return <Loading />;
   const count = (s) => data.filter((x) => s === 'all' || x.status === s).length;
   const words = search.trim().toLowerCase();
   const shown = data.filter((x) => (filter === 'all' || x.status === filter) && (!words || [x.name, x.phone, x.city, x.event_type, x.package].join(' ').toLowerCase().includes(words)));
@@ -423,13 +424,15 @@ function Panel({ me, reloadMe }) {
           </div>
         </nav>
         <main>
+          <div key={tab} className="tab-in">
           {tab === 'today' && (failed ? <p className="error" role="alert">{failed.message}</p>
-            : enquiries.data && galleries.data && settings.data ? <Today me={me} enquiries={enquiries.data} galleries={galleries.data} settings={settings.data} open={open} /> : <p>Loading</p>)}
+            : enquiries.data && galleries.data && settings.data ? <Today me={me} enquiries={enquiries.data} galleries={galleries.data} settings={settings.data} open={open} /> : <Loading />)}
           {tab === 'enquiries' && <Enquiries refresh={refresh} />}
           {tab === 'grade' && <Grade notify={setToast} />}
           {tab === 'settings' && settings.data && <Settings settings={settings.data} refresh={refresh} />}
           {tab === 'me' && <MyLogin me={me} refresh={refresh} />}
           {TYPES[tab] && <Collection key={tab} type={tab} me={me} refresh={refresh} />}
+          </div>
         </main>
         <p className={`toast ${toast ? 'on' : ''}`} role="status">{toast}</p>
       </div>
@@ -442,6 +445,6 @@ export default function Admin() {
   useEffect(() => { document.title = 'Studio admin'; }, []);
   if (error?.status === 401) return <Login onLogin={reload} />;
   if (error) return <div className="notice"><p role="alert">{error.message}</p><button className="button" onClick={reload}>Try again</button></div>;
-  if (!data) return <p className="notice">Loading</p>;
+  if (!data) return <Loading page />;
   return <Panel me={data} reloadMe={reload} />;
 }

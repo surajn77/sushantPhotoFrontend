@@ -1,3 +1,5 @@
+import Loading from '../components/Loading.jsx';
+import Words from '../components/Words.jsx';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { url, useApi } from '../api.js';
@@ -10,14 +12,14 @@ export default function Shoot() {
   const [index, setIndex] = useState(null);
   useEffect(() => { if (data) document.title = data.title; }, [data]);
   if (error) return <div className="notice"><p role="alert">{error.message}</p><Link to="/">See all shoots</Link></div>;
-  if (!data) return <p className="notice">Loading</p>;
+  if (!data) return <Loading page />;
   const photos = data.photos.map((p) => ({ ...p, src: url(p.url) }));
   return (
     <main>
       <header className="cover">
         {photos[0] && <img src={photos[0].src} alt="" />}
         <Link to="/#shoots">All shoots</Link>
-        <div><h1>{data.title}</h1><p>{data.story}</p><p>{[data.category, data.location].filter(Boolean).join(', ')}</p></div>
+        <div><h1><Words text={data.title} /></h1><p>{data.story}</p><p>{[data.category, data.location].filter(Boolean).join(', ')}</p></div>
       </header>
       <div className="section page">
       <PhotoRows photos={photos} onOpen={setIndex} />

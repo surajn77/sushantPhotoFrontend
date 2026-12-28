@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom';
 import '@fontsource-variable/anek-latin/standard.css';
 import './styles.css';
+import './motion.css';
+import Loading from './components/Loading.jsx';
 import { useShield } from './components/useShield.js';
 import Home from './pages/Home.jsx';
 import Shoot from './pages/Shoot.jsx';
@@ -39,7 +41,7 @@ createRoot(document.getElementById('root')).render(
   <BrowserRouter>
     <Shield />
     <ScrollToTop />
-    <Suspense fallback={<p className="notice">Loading</p>}>
+    <Suspense fallback={<Loading page />}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/shoots/:slug" element={<Shoot />} />

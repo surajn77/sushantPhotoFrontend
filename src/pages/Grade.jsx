@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import Loading from '../components/Loading.jsx';
 import { api, url, useApi } from '../api.js';
 import { LIMITS, NEUTRAL, grader, isNeutral } from '../lib/grade.js';
 
@@ -185,7 +186,7 @@ export default function Grade({ notify }) {
   const [busy, setBusy] = useState(false);
   const error = galleries.error || shoots.error;
   if (error) return <p className="error" role="alert">{error.message}</p>;
-  if (!galleries.data || !shoots.data) return <p>Loading</p>;
+  if (!galleries.data || !shoots.data) return <Loading />;
   const groups = [['galleries', 'Client galleries', galleries.data], ['shoots', 'Shoots on the website', shoots.data]]
     .map(([type, label, items]) => [type, label, items.filter((x) => x.photos.length)]).filter(([, , items]) => items.length);
   const first = groups[0] && `${groups[0][0]}/${groups[0][2][0].id}`;

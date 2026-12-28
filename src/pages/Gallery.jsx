@@ -1,3 +1,5 @@
+import Loading from '../components/Loading.jsx';
+import Words from '../components/Words.jsx';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api, rupees, url, useApi, whatsapp } from '../api.js';
@@ -53,7 +55,7 @@ export default function Gallery() {
     return () => meta.remove();
   }, [data]);
   if (error) return <div className="notice"><h1>Gallery not available</h1><p role="alert">{error.message} Ask the studio for a new link.</p></div>;
-  if (!data) return <p className="notice">Loading</p>;
+  if (!data) return <Loading page />;
   const locked = !data.download_enabled;
   const base = url(`/api/gallery/${token}`);
   // The query changes with the lock, so a browser never reuses the watermarked copy.
@@ -63,7 +65,7 @@ export default function Gallery() {
       <header className={`cover ${locked ? 'guarded' : ''}`}>
         {photos[0] && <img src={photos[0].src} alt="" />}
         <span>{data.studio.name}</span>
-        <div><h1>{data.title}</h1><p>For {data.client_name}. {photos.length} {photos.length === 1 ? 'photo' : 'photos'}.</p></div>
+        <div><h1><Words text={data.title} /></h1><p>For {data.client_name}. {photos.length} {photos.length === 1 ? 'photo' : 'photos'}.</p></div>
       </header>
       <div className="section page">
       {locked ? <Payment gallery={data} token={token} reload={reload} /> : (
